@@ -25,7 +25,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 @TeleOp(name = "NathanOpMode")
 public class NathanOpMode extends LinearOpMode {
-    ElapsedTime runtime = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
+    ElapsedTime runtime = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
     ElapsedTime shootTimer = new ElapsedTime(ElapsedTime.Resolution.MILLISECONDS);
     ElapsedTime loopTimer = new ElapsedTime();
 
@@ -45,6 +45,7 @@ public class NathanOpMode extends LinearOpMode {
     boolean flywheelIsReversed = false;
     boolean fieldToggle;
     double testingVel = 1160;
+    double windowSize;
     double maxAccel = 2.5;
     double maxDecel = 4.0;
     double maxRotAccel = 3.0;
@@ -54,7 +55,7 @@ public class NathanOpMode extends LinearOpMode {
     public static double f_kD = 0, f_kI = 0, f_kP = 1.16, f_kF = 11.6;
     PIDConfig LaunchPID = new PIDConfig(f_kP, f_kI, f_kD, f_kF);
     FieldToggle Movement = new FieldToggle(false);
-    testingFlywheelVelocity Vel = new testingFlywheelVelocity(testingVel);
+    testingFlywheelVelocity Vel = new testingFlywheelVelocity(testingVel, windowSize);
     SwerveRateLimiterSettings Swerve = new SwerveRateLimiterSettings(maxAccel, maxDecel, maxRotAccel, maxRotDecel);
 
     double[] stepSizes = {10, 1, 0.1, 0.01, 0.001, 0.0001};
@@ -147,14 +148,23 @@ public class NathanOpMode extends LinearOpMode {
             //----------------------------------Testing & Preferences---------------------------------------------
 
             if(gamepad2.leftBumperWasPressed()) {
-                Vel.setTestingFlywheelVelocity(Vel.getTestingFlywheelVelocity() + 10);
+                Vel.setTestingFlywheelVelocity(Vel.getTestingFlywheelVelocity() - 10);
             }
             if(gamepad2.rightBumperWasPressed()) {
-                Vel.setTestingFlywheelVelocity(Vel.getTestingFlywheelVelocity() - 10);
+                Vel.setTestingFlywheelVelocity(Vel.getTestingFlywheelVelocity() + 10);
             }
             testingVel = Vel.getTestingFlywheelVelocity();
 
-            if (gamepad2.bWasPressed()) {
+            if(gamepad2.aWasPressed()) {
+                Vel.setWindowSize(Vel.getWindowSize() + 10);
+            }
+            if(Vel.getWindowSize() > 100) {
+                Vel.setWindowSize(0);
+            }
+            windowSize = Vel.getWindowSize();
+
+
+            if (gamepad2.yWasPressed()) {
                 stepIndex = (stepIndex +1) % stepSizes.length; //Modulo wraps the index back to 0
             }
             if (gamepad2.dpadLeftWasPressed()) {
@@ -175,10 +185,10 @@ public class NathanOpMode extends LinearOpMode {
             PIDFCoefficients pidfCoefficients = new PIDFCoefficients(f_kP, f_kI, f_kD, f_kF);
             flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
 
-            if (gamepad2.a && !lastF) {
+            if (gamepad2.left_trigger_pressed && !lastF) {
                 isShooting2 = !isShooting2;
             }
-            lastF = gamepad2.a;
+            lastF = gamepad2.left_trigger_pressed;
 
             if(isShooting2) {
 
@@ -186,7 +196,7 @@ public class NathanOpMode extends LinearOpMode {
 
                 flywheel.setVelocity(testingVel);
 
-                if (targetFlywheelVel - flywheelVel >= -80 && targetFlywheelVel - flywheelVel <= 10) {
+                if (targetFlywheelVel - flywheelVel >= -windowSize/2 && targetFlywheelVel - flywheelVel <= windowSize/2) {
                     windmill.setPower(1);
                 }
                 else {
@@ -229,10 +239,10 @@ public class NathanOpMode extends LinearOpMode {
             maxRotDecel = Swerve.getRotDeceleration();
 
 
-            if (gamepad2.y && !lastA) {
+            if (gamepad2.right_trigger_pressed && !lastA) {
                 Movement.setFieldToggle(!Movement.getFieldToggle());
             }
-            lastA = gamepad2.y;
+            lastA = gamepad2.right_trigger_pressed;
             fieldToggle = Movement.getFieldToggle();
 
             if (fieldToggle) {
@@ -338,7 +348,7 @@ public class NathanOpMode extends LinearOpMode {
 
                 flywheel.setVelocity(targetFlywheelVel);
 
-                if (targetFlywheelVel - flywheelVel >= -80 && targetFlywheelVel - flywheelVel <= 10) {
+                if (targetFlywheelVel - flywheelVel >= -windowSize/2 && targetFlywheelVel - flywheelVel <= windowSize/2) {
                     windmill.setPower(1);
                 }
                 else {
@@ -389,7 +399,7 @@ public class NathanOpMode extends LinearOpMode {
 
 
             //---------------------telemetry--------------------
-            telemetry.addData("Testing Velocity", testingVel);
+            telemetry.addData("Shooting Settings","Testing Velocity: %.2f, Shooting Window Size: %.1f", testingVel, windowSize);
             telemetry.addData("PID Values","Proportion: %.5f, Feed-Forward: %.5f", LaunchPID.getkP(), LaunchPID.getkF());
             telemetry.addData("Swerve Drive Settings", "Max Acceleration: %.3f, Max Deceleration: %.3f", Swerve.getAcceleration(), Swerve.getDeceleration());
             telemetry.addData("Swerve Rotation Settings", "Max Rotation Acceleration: %.3f, Max Rotation Deceleration %.3f", Swerve.getRotAcceleration(), Swerve.getRotDeceleration());
