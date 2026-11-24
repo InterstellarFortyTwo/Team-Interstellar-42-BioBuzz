@@ -127,7 +127,7 @@ public class NathanOpMode extends LinearOpMode {
             double turn = gamepad1.right_stick_x;
 
             if (!hasRumbled && runtime.seconds() >= 110) {
-                gamepad1.rumbleBlips(3);
+                gamepad1.rumbleBlips(10);
                 hasRumbled = true;
             }
 
