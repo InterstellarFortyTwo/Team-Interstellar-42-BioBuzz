@@ -58,6 +58,7 @@ public class NathanOpMode extends LinearOpMode {
     double[] stepSizes = {10, 1, 0.1, 0.01, 0.001, 0.0001};
     //Index to select the current step size from the array
     int stepIndex = 1;
+    boolean hasRumbled = false;
 
     double yaw;
     double axial;
@@ -124,6 +125,11 @@ public class NathanOpMode extends LinearOpMode {
             double x = gamepad1.left_stick_x;
             double rotCheck = gamepad1.right_stick_x;
             double turn = gamepad1.right_stick_x;
+
+            if (!hasRumbled && runtime.seconds() >= 110) {
+                gamepad1.rumbleBlips(3);
+                hasRumbled = true;
+            }
 
             //----------------------------------Testing & Preferences---------------------------------------------
 
