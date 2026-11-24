@@ -95,9 +95,7 @@ public class CompAutoPos1 extends LinearOpMode {
         imu.resetYaw();
         waitForStart();
 
-        shoot(1155, 8);
-        intake(1);
-        shoot(1155, 5);
+        shoot(1155, 10);
         sleep(100);
         move(6,6.8,0,0,1.3,1);
         sleep(100);
@@ -187,6 +185,7 @@ public class CompAutoPos1 extends LinearOpMode {
             currentVel = -flywheel.getVelocity();
 
             flywheel.setPower(pid(f_kP, f_kI, f_kD, oldflywheelDist, oldtime, targetVel - currentVel, runtime.milliseconds()));
+            intake.setPower(1);
 
             if (targetVel - currentVel >= -100 && targetVel - currentVel <= -30) {
                 windmill.setPower(1);
