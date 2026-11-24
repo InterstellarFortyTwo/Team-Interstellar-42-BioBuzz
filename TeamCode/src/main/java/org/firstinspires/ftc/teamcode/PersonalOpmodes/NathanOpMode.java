@@ -30,7 +30,6 @@ public class NathanOpMode extends LinearOpMode {
     ElapsedTime loopTimer = new ElapsedTime();
 
     boolean isShooting = false;
-    double flywheelVel;
     double targetFlywheelVel = 1160;
     boolean lastB = false;
     boolean lastC = false;
@@ -41,11 +40,9 @@ public class NathanOpMode extends LinearOpMode {
     boolean lastD = false;
     boolean intakeIsOn = false;
     boolean flowerServo = false;
-    boolean intakeIsReverse = false;
-    boolean flywheelIsReversed = false;
     boolean fieldToggle;
     double testingVel = 1160;
-    double windowSize;
+    double windowSize = 60;
     double maxAccel = 2.5;
     double maxDecel = 4.0;
     double maxRotAccel = 3.0;
@@ -62,46 +59,28 @@ public class NathanOpMode extends LinearOpMode {
     //Index to select the current step size from the array
     int stepIndex = 1;
 
-    double frontLeftPower;
-    double frontRightPower;
-    double backRightPower;
-    double backLeftPower;
     double yaw;
     double axial;
     double lateral;
     boolean lastA;
-    double y;
-    double x;
-    double rotCheck;
-    double turn;
-    double heading;
-    double Degrees;
-
-    DcMotor frontleft;
-    DcMotor backleft;
-    DcMotor frontright;
-    DcMotor backright;
-    DcMotorEx flywheel;
-    DcMotorEx intake;
-    CRServo windmill;
-    Servo leftServo;
-    IMU imu;
 
     @Override
     public void runOpMode() throws InterruptedException {
 
-        frontleft = hardwareMap.get(DcMotor.class, "frontleft");
-        frontright = hardwareMap.get(DcMotor.class, "frontright");
-        backleft = hardwareMap.get(DcMotor.class, "backleft");
-        backright = hardwareMap.get(DcMotor.class, "backright");
-        flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
+        DcMotor frontleft = hardwareMap.get(DcMotor.class, "frontleft");
+        DcMotor frontright = hardwareMap.get(DcMotor.class, "frontright");
+        DcMotor backleft = hardwareMap.get(DcMotor.class, "backleft");
+        DcMotor backright = hardwareMap.get(DcMotor.class, "backright");
+        DcMotorEx flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        intake = hardwareMap.get(DcMotorEx.class, "intake");
+        DcMotorEx intake = hardwareMap.get(DcMotorEx.class, "intake");
         intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(f_kP, f_kI, f_kD, f_kF);
+        flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        windmill = hardwareMap.get(CRServo.class, "windmill");
-        leftServo = hardwareMap.get(Servo.class, "leftServo");
+        CRServo windmill = hardwareMap.get(CRServo.class, "windmill");
+        Servo leftServo = hardwareMap.get(Servo.class, "leftServo");
 
         frontleft.setDirection(DcMotorSimple.Direction.FORWARD);
         frontright.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -117,7 +96,7 @@ public class NathanOpMode extends LinearOpMode {
         backright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
 
-        imu = hardwareMap.get(IMU.class, "imu");
+        IMU imu = hardwareMap.get(IMU.class, "imu");
 
         ImuOrientationOnRobot orientation = new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.BACKWARD,
@@ -129,6 +108,7 @@ public class NathanOpMode extends LinearOpMode {
         imu.resetYaw();
         waitForStart();
         runtime.reset();
+        loopTimer.reset();
         targetFlywheelVel = testingVel;
         while (opModeIsActive()) {
 
@@ -137,13 +117,13 @@ public class NathanOpMode extends LinearOpMode {
             double dt = loopTimer.seconds();
             loopTimer.reset();
             YawPitchRollAngles angle = imu.getRobotYawPitchRollAngles();
-            heading = angle.getYaw(AngleUnit.RADIANS);
-            Degrees = angle.getYaw(AngleUnit.DEGREES);
-            flywheelVel = -flywheel.getVelocity();
-            y = gamepad1.left_stick_y;
-            x = gamepad1.left_stick_x;
-            rotCheck = gamepad1.right_stick_x;
-            turn = gamepad1.right_stick_x;
+            double heading = angle.getYaw(AngleUnit.RADIANS);
+            double Degrees = angle.getYaw(AngleUnit.DEGREES);
+            double flywheelVel = -flywheel.getVelocity();
+            double y = gamepad1.left_stick_y;
+            double x = gamepad1.left_stick_x;
+            double rotCheck = gamepad1.right_stick_x;
+            double turn = gamepad1.right_stick_x;
 
             //----------------------------------Testing & Preferences---------------------------------------------
 
@@ -169,21 +149,30 @@ public class NathanOpMode extends LinearOpMode {
             }
             if (gamepad2.dpadLeftWasPressed()) {
                 LaunchPID.setkP(LaunchPID.getkP() - stepSizes[stepIndex]);
+                f_kP = LaunchPID.getkP();
+                pidfCoefficients.p = f_kP;
+                flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
             }
             if (gamepad2.dpadRightWasPressed()) {
                 LaunchPID.setkP(LaunchPID.getkP() + stepSizes[stepIndex]);
+                f_kP = LaunchPID.getkP();
+                pidfCoefficients.p = f_kP;
+                flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
             }
             if (gamepad2.dpadUpWasPressed()) {
                 LaunchPID.setkF(LaunchPID.getkF() + stepSizes[stepIndex]);
+                f_kF = LaunchPID.getkF();
+                pidfCoefficients.f = f_kF;
+                flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
             }
             if (gamepad2.dpadDownWasPressed()) {
                 LaunchPID.setkF(LaunchPID.getkF() - stepSizes[stepIndex]);
+                f_kF = LaunchPID.getkF();
+                pidfCoefficients.f = f_kF;
+                flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
             }
-            f_kP = LaunchPID.getkP();
-            f_kF = LaunchPID.getkF();
 
-            PIDFCoefficients pidfCoefficients = new PIDFCoefficients(f_kP, f_kI, f_kD, f_kF);
-            flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
+
 
             if (gamepad2.left_trigger_pressed && !lastF) {
                 isShooting2 = !isShooting2;
@@ -222,16 +211,16 @@ public class NathanOpMode extends LinearOpMode {
                 Swerve.setRotDeceleration(Swerve.getRotDeceleration() - stepSizes[stepIndex]);
             }
             if(Swerve.getAcceleration() <= 0) {
-                Swerve.setAcceleration(Swerve.getAcceleration() + stepSizes[stepIndex]);
+                Swerve.setAcceleration(Math.max(Swerve.getAcceleration(), stepSizes[stepIndex]));
             }
-            else if(Swerve.getDeceleration() <= 0) {
-                Swerve.setDeceleration(Swerve.getDeceleration() + stepSizes[stepIndex]);
+            if(Swerve.getDeceleration() <= 0) {
+                Swerve.setDeceleration(Math.max(Swerve.getDeceleration(), stepSizes[stepIndex]));
             }
-            else if(Swerve.getRotAcceleration() <= 0) {
-                Swerve.setRotAcceleration(Swerve.getRotAcceleration() + stepSizes[stepIndex]);
+            if(Swerve.getRotAcceleration() <= 0) {
+                Swerve.setRotAcceleration(Math.max(Swerve.getRotAcceleration(), stepSizes[stepIndex]));
             }
-            else if(Swerve.getRotDeceleration() <= 0) {
-                Swerve.setRotDeceleration(Swerve.getRotDeceleration() + stepSizes[stepIndex]);
+            if(Swerve.getRotDeceleration() <= 0) {
+                Swerve.setRotDeceleration(Math.max(Swerve.getRotDeceleration(), stepSizes[stepIndex]));
             }
             maxAccel = Swerve.getAcceleration();
             maxDecel = Swerve.getDeceleration();
@@ -269,17 +258,21 @@ public class NathanOpMode extends LinearOpMode {
             lastC = gamepad1.dpad_right;
 
             if (angleSnapping) {
-                if (Math.abs(0 - Degrees) <= 10 && Math.abs(rotCheck) < 0.05 && Math.abs(0 - Degrees) <= 1.5) {
-                    yaw = (0 - Degrees) * 0.1;
+                if (Math.abs(AngleUnit.normalizeDegrees(0 - Degrees)) <= 10
+                        && Math.abs(rotCheck) < 0.05 && Math.abs(AngleUnit.normalizeDegrees(0 - Degrees)) >= 1.5) {
+                    yaw = AngleUnit.normalizeDegrees(0 - Degrees) * 0.1;
                 }
-                else if (Math.abs(90 - Degrees) <= 10 && Math.abs(rotCheck) < 0.05 && Math.abs(90 - Degrees) <= 1.5) {
-                    yaw = (90 - Degrees) * 0.1;
+                else if (Math.abs(AngleUnit.normalizeDegrees(90 - Degrees)) <= 10
+                        && Math.abs(rotCheck) < 0.05 && Math.abs(AngleUnit.normalizeDegrees(90 - Degrees)) >= 1.5) {
+                    yaw = AngleUnit.normalizeDegrees(90 - Degrees) * 0.1;
                 }
-                else if (Math.abs(-90 - Degrees) <= 10 && Math.abs(rotCheck) < 0.05 && Math.abs(-90 - Degrees) <= 1.5) {
-                    yaw = (-90 - Degrees) * 0.1;
+                else if (Math.abs(AngleUnit.normalizeDegrees(-90 - Degrees)) <= 10
+                        && Math.abs(rotCheck) < 0.05 && Math.abs(AngleUnit.normalizeDegrees(-90 - Degrees)) >= 1.5) {
+                    yaw = AngleUnit.normalizeDegrees(-90 - Degrees) * 0.1;
                 }
-                else if (Math.abs(180 - Degrees) <= 10 && Math.abs(rotCheck) < 0.05 && Math.abs(180 - Degrees) <= 1.5) {
-                    yaw = (180 - Degrees) * 0.1;
+                else if (Math.abs(AngleUnit.normalizeDegrees(180 - Degrees)) <= 10
+                        && Math.abs(rotCheck) < 0.05 && Math.abs(AngleUnit.normalizeDegrees(180 - Degrees)) >= 1.5) {
+                    yaw = AngleUnit.normalizeDegrees(180 - Degrees) * 0.1;
                 }
                 else {
                     yaw = slewLimit(turn, yaw, maxRotAccel, maxRotDecel, dt);
@@ -291,10 +284,10 @@ public class NathanOpMode extends LinearOpMode {
                 yaw = gamepad1.right_stick_x;
             }
 
-            frontRightPower = axial + lateral + yaw;
-            frontLeftPower = axial - lateral - yaw;
-            backRightPower = axial - lateral + yaw;
-            backLeftPower = axial + lateral - yaw;
+            double frontRightPower = axial + lateral + yaw;
+            double frontLeftPower = axial - lateral - yaw;
+            double backRightPower = axial - lateral + yaw;
+            double backLeftPower = axial + lateral - yaw;
 
             double max;
             max = Math.max(Math.abs(frontLeftPower), Math.abs(frontRightPower));
@@ -335,7 +328,7 @@ public class NathanOpMode extends LinearOpMode {
                 targetFlywheelVel -= 10;
             }
 
-            flywheelIsReversed = gamepad1.left_trigger_pressed;
+            boolean flywheelIsReversed = gamepad1.left_trigger_pressed;
 
             if (gamepad1.a && !lastB) {
                 isShooting = !isShooting;
@@ -373,7 +366,7 @@ public class NathanOpMode extends LinearOpMode {
             }
             lastD = gamepad1.b;
 
-            intakeIsReverse = gamepad1.right_trigger_pressed;
+            boolean intakeIsReverse = gamepad1.right_trigger_pressed;
 
             if (intakeIsOn && !intakeIsReverse) {
                 intake.setPower(1);
@@ -391,7 +384,7 @@ public class NathanOpMode extends LinearOpMode {
             lastE = gamepad1.y;
 
             if (flowerServo) {
-                leftServo.setPosition(0.0);
+                leftServo.setPosition(0.02);
             }
             else {
                 leftServo.setPosition(0.7);
