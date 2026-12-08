@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.ImuOrientationOnRobot;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -31,24 +32,21 @@ public class NathanAutoAdvanced extends LinearOpMode {
     DcMotor intake;
     DcMotorEx flywheel;
     CRServo windmill;
-    CRServo left_intake_servo;
-    CRServo right_intake_servo;
     IMU imu;
-    OctoQuad octo;
     double heading;
     double Degrees;
     double yaw = 0;
     double axial = 0;
     double lateral = 0;
-    boolean isMoving = false;
     boolean shooting = false;
+    boolean isMoving = false;
     double frontLeftPower = 0;
     double frontRightPower = 0;
     double backLeftPower = 0;
     double backRightPower = 0;
     double currentVel;
     double f_integralSum;
-    public static double f_kD = 0.05, f_kI = 0, f_kP = 0.009;
+    public static double f_kD = 0.0, f_kI = 0, f_kP = 1.16, f_kF = 11.6;
     double oldflywheelDist = 0;
     double oldtime = 0;
     ElapsedTime runtime = new ElapsedTime();
@@ -66,12 +64,11 @@ public class NathanAutoAdvanced extends LinearOpMode {
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        PIDFCoefficients pidfCoefficients = new PIDFCoefficients(f_kP, f_kI, f_kD, f_kF);
+        flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         windmill = hardwareMap.get(CRServo.class, "windmill");
-        right_intake_servo = hardwareMap.get(CRServo.class, "rightServo");
-        left_intake_servo = hardwareMap.get(CRServo.class, "leftServo");
         imu = hardwareMap.get(IMU.class, "imu");
-        octo = hardwareMap.get(OctoQuad.class, "octo");
 
         frontleft.setDirection(DcMotorSimple.Direction.REVERSE);
         backleft.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -81,19 +78,10 @@ public class NathanAutoAdvanced extends LinearOpMode {
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
         windmill.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        if (frontRightPower == 0 && frontLeftPower == 0 && backLeftPower == 0 && backRightPower == 0) {
-
-            frontright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            frontleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            backleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            backright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        }
-        else {
-            frontright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-            frontleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-            backleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-            backright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
-        }
+        frontright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         ImuOrientationOnRobot orientation = new RevHubOrientationOnRobot(
                 RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
@@ -105,16 +93,11 @@ public class NathanAutoAdvanced extends LinearOpMode {
         imu.resetYaw();
         waitForStart();
 
-        shoot(1180, 5);
+        shoot(1155, 10);
         sleep(100);
-        move(1,1,0,0.1,1);
+        move(6,6.8,0,0,1.3,1);
         sleep(100);
-        move(-1,1,15,0.2,1);
-        intake(1.5);
-        sleep(100);
-        move(6,1,0,0.1,1);
-        sleep(100);
-        move(5,1,-90,1,1);
+        move(5,-0.1,90,0.05,0.6,1);
         sleep(100);
 
         while (opModeIsActive()) {
@@ -123,16 +106,10 @@ public class NathanAutoAdvanced extends LinearOpMode {
             telemetry.update();
         }
     }
-    public void move(double y, double x, double targetAngle, double rotateSpeed, double power) throws InterruptedException {
+    public void move(double y, double x, double targetAngle, double rotateSpeed, double time, double power) throws InterruptedException {
 
         movetime.reset();
         isMoving = true;
-
-        double distance = Math.hypot(y,x) / 39.37;
-
-// I need odometry pods for this, so this could be used in future iterations
-
-        time = distance / currentVel;
 
         time *= (1/power);
 
@@ -173,7 +150,7 @@ public class NathanAutoAdvanced extends LinearOpMode {
                 backRightPower /= max;
             }
 
-            if (movetime.seconds() < time) {
+            if (movetime.seconds() > time) {
                 isMoving = false;
                 frontleft.setPower(0);
                 frontright.setPower(0);
@@ -191,14 +168,10 @@ public class NathanAutoAdvanced extends LinearOpMode {
     public void intake(double time) {
         //sets power to motors for a given amount of time
         intake.setPower(1);
-        right_intake_servo.setPower(-1);
-        left_intake_servo.setPower(1);
 
         sleep((long) (time * 1000));
 
         intake.setPower(0);
-        right_intake_servo.setPower(0);
-        left_intake_servo.setPower(0);
     }
     public void shoot(double targetVel, double time) {
 
@@ -210,8 +183,9 @@ public class NathanAutoAdvanced extends LinearOpMode {
             currentVel = -flywheel.getVelocity();
 
             flywheel.setPower(pid(f_kP, f_kI, f_kD, oldflywheelDist, oldtime, targetVel - currentVel, runtime.milliseconds()));
+            intake.setPower(1);
 
-            if (targetVel - currentVel >= -80 && targetVel - currentVel <= 10) {
+            if (targetVel - currentVel >= -100 && targetVel - currentVel <= -30) {
                 windmill.setPower(1);
             }
             else {
@@ -243,6 +217,10 @@ public class NathanAutoAdvanced extends LinearOpMode {
         return p + i + d;
     }
 }
+
+
+
+
 
 
 

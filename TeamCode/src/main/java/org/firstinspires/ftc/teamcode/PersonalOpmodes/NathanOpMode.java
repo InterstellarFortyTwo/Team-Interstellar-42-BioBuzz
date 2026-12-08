@@ -110,7 +110,7 @@ public class NathanOpMode extends LinearOpMode {
         waitForStart();
         runtime.reset();
         loopTimer.reset();
-        targetFlywheelVel = testingVel;
+        targetFlywheelVel = Vel.getTestingFlywheelVelocity();
         while (opModeIsActive()) {
 
             //-----------------------------------initialization------------------------------------------
@@ -123,8 +123,8 @@ public class NathanOpMode extends LinearOpMode {
             double flywheelVel = -flywheel.getVelocity();
             double y = gamepad1.left_stick_y;
             double x = gamepad1.left_stick_x;
-            double rotCheck = gamepad1.right_stick_x;
             double turn = gamepad1.right_stick_x;
+            double rotCheck = gamepad1.right_stick_x;
 
             if (!hasRumbled && runtime.seconds() >= 110) {
                 gamepad1.rumbleBlips(10);
@@ -307,21 +307,11 @@ public class NathanOpMode extends LinearOpMode {
                 backRightPower /= max;
             }
 
-            if (Math.abs(gamepad1.left_stick_x) < 0.05
-                    && Math.abs(gamepad1.left_stick_y) < 0.05
-                    && Math.abs(gamepad1.right_stick_x) < 0.05) {
-
-                frontleft.setPower(0);
-                frontright.setPower(0);
-                backleft.setPower(0);
-                backright.setPower(0);
-            }
-            else {
             frontleft.setPower(frontLeftPower);
             frontright.setPower(frontRightPower);
             backleft.setPower(backLeftPower);
             backright.setPower(backRightPower);
-            }
+
 
 
             //-----------------------------------Shooting---------------------------------------
@@ -359,7 +349,7 @@ public class NathanOpMode extends LinearOpMode {
                 windmill.setPower(0);
             }
             else {
-                flywheel.setPower(0);
+                flywheel.setVelocity(0);
                 windmill.setPower(0);
             }
 
