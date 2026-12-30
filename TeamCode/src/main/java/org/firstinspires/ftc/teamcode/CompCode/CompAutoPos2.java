@@ -26,7 +26,7 @@ public class CompAutoPos2 extends LinearOpMode {
     DcMotor backright;
     DcMotor intake;
     DcMotorEx flywheel;
-    CRServo windmill;
+
     IMU imu;
     double heading;
     double Degrees;
@@ -60,7 +60,6 @@ public class CompAutoPos2 extends LinearOpMode {
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        windmill = hardwareMap.get(CRServo.class, "windmill");
         imu = hardwareMap.get(IMU.class, "imu");
 
         frontleft.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -69,7 +68,6 @@ public class CompAutoPos2 extends LinearOpMode {
         backright.setDirection(DcMotorSimple.Direction.FORWARD);
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
-        windmill.setDirection(DcMotorSimple.Direction.REVERSE);
 
         if (frontRightPower == 0 && frontLeftPower == 0 && backLeftPower == 0 && backRightPower == 0) {
 
@@ -183,10 +181,10 @@ public class CompAutoPos2 extends LinearOpMode {
             flywheel.setPower(pid(f_kP, f_kI, f_kD, oldflywheelDist, oldtime, targetVel - currentVel, runtime.milliseconds()));
 
             if (targetVel - currentVel >= -80 && targetVel - currentVel <= 10) {
-                windmill.setPower(1);
+
             }
             else {
-                windmill.setPower(0);
+
             }
 
             oldtime = runtime.milliseconds();
@@ -195,7 +193,7 @@ public class CompAutoPos2 extends LinearOpMode {
             if(shooterTimer.seconds() > time) {
                 shooting = false;
                 flywheel.setPower(0);
-                windmill.setPower(0);
+
             }
         }
     }

@@ -25,8 +25,9 @@ public class CompAutoPos1 extends LinearOpMode {
     DcMotor backleft;
     DcMotor backright;
     DcMotor intake;
+    DcMotor transferMotor;
     DcMotorEx flywheel;
-    CRServo windmill;
+    DcMotorEx gatekeeper;
     IMU imu;
     double heading;
     double Degrees;
@@ -60,8 +61,9 @@ public class CompAutoPos1 extends LinearOpMode {
         flywheel = hardwareMap.get(DcMotorEx.class, "flywheel");
         flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        windmill = hardwareMap.get(CRServo.class, "windmill");
+        gatekeeper = hardwareMap.get(DcMotorEx.class, "gatekeeper");
         imu = hardwareMap.get(IMU.class, "imu");
+        transferMotor = hardwareMap.get(DcMotorEx.class,"transferMotor");
 
         frontleft.setDirection(DcMotorSimple.Direction.REVERSE);
         backleft.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -69,7 +71,8 @@ public class CompAutoPos1 extends LinearOpMode {
         backright.setDirection(DcMotorSimple.Direction.FORWARD);
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
-        windmill.setDirection(DcMotorSimple.Direction.REVERSE);
+        gatekeeper.setDirection(DcMotorSimple.Direction.FORWARD);
+        transferMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         if (frontRightPower == 0 && frontLeftPower == 0 && backLeftPower == 0 && backRightPower == 0) {
 
@@ -95,11 +98,13 @@ public class CompAutoPos1 extends LinearOpMode {
         imu.resetYaw();
         waitForStart();
 
-        shoot(1155, 10);
+        shoot(1100, 5);
+        sleep(10);
+        shoot(1100,5);
         sleep(100);
-        move(6,6.8,0,0,1.3,1);
+        move(6,6.8,0,0,1.4,1);
         sleep(100);
-        move(5,-0.1,90,0.05,0.6,1);
+        move(5,-0.1,90,0.05,0.5,1);
         sleep(100);
 
         while (opModeIsActive()) {
@@ -188,10 +193,13 @@ public class CompAutoPos1 extends LinearOpMode {
             intake.setPower(1);
 
             if (targetVel - currentVel >= -100 && targetVel - currentVel <= -30) {
-                windmill.setPower(1);
+                gatekeeper.setPower(1);
+                transferMotor.setPower(1);
+
             }
             else {
-                windmill.setPower(0);
+                gatekeeper.setPower(0);
+                transferMotor.setPower(0);
             }
 
             oldtime = runtime.milliseconds();
@@ -200,7 +208,9 @@ public class CompAutoPos1 extends LinearOpMode {
             if(shooterTimer.seconds() > time) {
                 shooting = false;
                 flywheel.setPower(0);
-                windmill.setPower(0);
+                gatekeeper.setPower(0);
+                intake.setPower(0);
+                transferMotor.setPower(0);
             }
         }
     }
@@ -219,7 +229,5 @@ public class CompAutoPos1 extends LinearOpMode {
         return p + i + d;
     }
 }
-
-
 
 

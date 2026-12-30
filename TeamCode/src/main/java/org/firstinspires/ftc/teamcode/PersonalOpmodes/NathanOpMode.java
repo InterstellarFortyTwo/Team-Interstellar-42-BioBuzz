@@ -4,6 +4,7 @@ import static java.lang.Math.cos;
 import static java.lang.Math.sin;
 
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -23,6 +24,7 @@ import org.firstinspires.ftc.teamcode.HardwareCode.SwerveRateLimiterSettings;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
+@Disabled
 @TeleOp(name = "NathanOpMode")
 public class NathanOpMode extends LinearOpMode {
     ElapsedTime runtime = new ElapsedTime(ElapsedTime.Resolution.SECONDS);
@@ -42,14 +44,16 @@ public class NathanOpMode extends LinearOpMode {
     boolean flowerServo = false;
     boolean fieldToggle;
     double testingVel = 1160;
-    double windowSize = 60;
-    double maxAccel = 2.5;
-    double maxDecel = 4.0;
-    double maxRotAccel = 3.0;
-    double maxRotDecel = 5.0;
+    double windowSize = 200;
+    double maxAccel = 10;
+    double maxDecel = 10;
+    double maxRotAccel = 10;
+    double maxRotDecel = 10;
+    double oldflywheelDist = 0;
+    double oldtime = 0;
 
     double r_integralSum;
-    public static double f_kD = 0, f_kI = 0, f_kP = 1.16, f_kF = 11.6;
+    public static double f_kD = 0.007, f_kI = 0, f_kP = 0.016, f_kF = 14.07510;
     PIDConfig LaunchPID = new PIDConfig(f_kP, f_kI, f_kD, f_kF);
     FieldToggle Movement = new FieldToggle(false);
     testingFlywheelVelocity Vel = new testingFlywheelVelocity(testingVel, windowSize);
@@ -80,7 +84,8 @@ public class NathanOpMode extends LinearOpMode {
         PIDFCoefficients pidfCoefficients = new PIDFCoefficients(f_kP, f_kI, f_kD, f_kF);
         flywheel.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfCoefficients);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        CRServo windmill = hardwareMap.get(CRServo.class, "windmill");
+        DcMotor subtransfer = hardwareMap.get(DcMotor.class, "gatekeeper");
+        DcMotor transferMotor = hardwareMap.get(DcMotor.class, "transferMotor");
         Servo leftServo = hardwareMap.get(Servo.class, "leftServo");
 
         frontleft.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -89,12 +94,15 @@ public class NathanOpMode extends LinearOpMode {
         backright.setDirection(DcMotorSimple.Direction.REVERSE);
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
         flywheel.setDirection(DcMotorSimple.Direction.REVERSE);
-        windmill.setDirection(DcMotorSimple.Direction.REVERSE);
+        subtransfer.setDirection(CRServo.Direction.FORWARD);
+        transferMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        subtransfer.setDirection(DcMotorSimple.Direction.FORWARD);
 
         frontright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         frontleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backleft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backright.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        subtransfer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
 
         IMU imu = hardwareMap.get(IMU.class, "imu");
@@ -144,7 +152,7 @@ public class NathanOpMode extends LinearOpMode {
             if(gamepad2.aWasPressed()) {
                 Vel.setWindowSize(Vel.getWindowSize() + 10);
             }
-            if(Vel.getWindowSize() > 100) {
+            if(Vel.getWindowSize() > 200) {
                 Vel.setWindowSize(0);
             }
             windowSize = Vel.getWindowSize();
@@ -192,15 +200,18 @@ public class NathanOpMode extends LinearOpMode {
                 flywheel.setVelocity(testingVel);
 
                 if (targetFlywheelVel - flywheelVel >= -windowSize/2 && targetFlywheelVel - flywheelVel <= windowSize/2) {
-                    windmill.setPower(1);
+                    subtransfer.setPower(1);
+                    transferMotor.setPower(0.5);
                 }
                 else {
-                    windmill.setPower(0);
+                    subtransfer.setPower(0);
+                    transferMotor.setPower(0);
                 }
             }
             else {
                 flywheel.setPower(0);
-                windmill.setPower(0);
+                subtransfer.setPower(0);
+                transferMotor.setPower(0);
             }
 
 
@@ -335,22 +346,29 @@ public class NathanOpMode extends LinearOpMode {
 
                 shootTimer.reset();
 
-                flywheel.setVelocity(targetFlywheelVel);
+                flywheel.setPower(pid(f_kP, f_kI, f_kD, oldflywheelDist, oldtime, targetFlywheelVel - flywheelVel, runtime.milliseconds()));
+                transferMotor.setPower(1);
 
                 if (targetFlywheelVel - flywheelVel >= -windowSize/2 && targetFlywheelVel - flywheelVel <= windowSize/2) {
-                    windmill.setPower(1);
+                    subtransfer.setPower(1);
                 }
                 else {
-                    windmill.setPower(0);
+                    subtransfer.setPower(0);
                 }
+
+                oldtime = runtime.milliseconds();
+                oldflywheelDist = targetFlywheelVel - flywheelVel;
+
             }
             else if (flywheelIsReversed){
                 flywheel.setPower(-1);
-                windmill.setPower(0);
+                subtransfer.setPower(-1);
+                transferMotor.setPower(0);
             }
             else {
                 flywheel.setVelocity(0);
-                windmill.setPower(0);
+                subtransfer.setPower(0);
+                transferMotor.setPower(0);
             }
 
 
@@ -366,12 +384,15 @@ public class NathanOpMode extends LinearOpMode {
 
             if (intakeIsOn && !intakeIsReverse) {
                 intake.setPower(1);
+                transferMotor.setPower(0.5);
             }
             else if (intakeIsReverse) {
                 intake.setPower(-1);
+                transferMotor.setPower(-0.5);
             }
             else {
                 intake.setPower(0);
+                transferMotor.setPower(0);
             }
 
             if(gamepad1.y && !lastE) {
